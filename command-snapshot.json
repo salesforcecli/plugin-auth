@@ -52,6 +52,7 @@
     "flags": [
       "alias",
       "client-id",
+      "dpop",
       "flags-dir",
       "instance-url",
       "json",
@@ -110,6 +111,7 @@
       "browser",
       "client-app",
       "client-id",
+      "dpop",
       "flags-dir",
       "instance-url",
       "json",

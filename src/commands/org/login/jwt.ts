@@ -86,6 +86,12 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       deprecateAliases: true,
       aliases: ['noprompt'],
     }),
+    dpop: Flags.boolean({
+      summary: commonMessages.getMessage('flags.dpop.summary'),
+      description: commonMessages.getMessage('flags.dpop.description'),
+      default: false,
+      allowNo: true,
+    }),
     loglevel,
   };
   private flags!: Interfaces.InferredFlags<typeof LoginJwt.flags>;
@@ -109,6 +115,10 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       result = authInfo.getFields(true);
       await AuthInfo.identifyPossibleScratchOrgs(result, authInfo);
     } catch (err) {
+      if (err instanceof SfError && err.name === 'DpopRequiredForLoginError') {
+        err.actions = commonMessages.getMessages('dpopRequiredForLogin.actions');
+        throw err;
+      }
       const msg = err instanceof Error ? `${err.name}::${err.message}` : typeof err === 'string' ? err : 'UNKNOWN';
       throw SfError.create({
         message: messages.getMessage('JwtGrantError', [msg]),
@@ -119,6 +129,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
 
     const successMsg = commonMessages.getMessage('authorizeCommandSuccess', [result.username, result.orgId]);
     this.logSuccess(successMsg);
+    common.reportDpopTokenType(this, flags.dpop, result.tokenType);
 
     return common.redactAuthFields(result);
   }
@@ -138,6 +149,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       authInfo = await AuthInfo.create({
         username: this.flags.username,
         oauth2Options,
+        dpop: this.flags.dpop,
       });
     } catch (error) {
       const err = error as SfError;
@@ -148,6 +160,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
         authInfo = await AuthInfo.create({
           username: this.flags.username,
           oauth2Options,
+          dpop: this.flags.dpop,
         });
       } else {
         throw err;

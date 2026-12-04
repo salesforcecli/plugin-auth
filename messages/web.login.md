@@ -14,6 +14,8 @@ By default, this command uses the global out-of-the-box connected app in your or
 
 You can also use this command to link one or more connected or external client apps in an org to an already-authenticated user. Then Salesforce CLI commands that have API-specific requirements, such as new OAuth scopes or JWT-based access tokens, can use these custom client apps rather than the default one. To create the link, you use the --client-app flag to give the link a name and the --username flag to specify the already-authenticated user. Use the --scopes flag to add OAuth scopes if required. After you create the link, you then use the --client-app value in the other command that has the API-specific requirements. An example of a command that uses this feature is "agent preview"; see the "Preview an Agent" section in the "Agentforce Developer Guide" for details and examples. (https://developer.salesforce.com/docs/einstein/genai/guide/agent-dx-preview.html)
 
+Use --dpop to bind the org's access token to a DPoP key on this computer. You can't use --dpop with --client-app.
+
 # examples
 
 - Run the command with no flags to open the default Salesforce login page (https://login.salesforce.com):
@@ -35,6 +37,10 @@ You can also use this command to link one or more connected or external client a
 - Use your own connected app by specifying its consumer key (also called client ID) and specify additional OAuth scopes:
 
   <%= config.bin %> <%= command.id %> --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com --set-default --browser chrome --client-id 04580y4051234051 --scopes "sfap_api chatbot_api"
+
+- Log in to a sandbox with a DPoP-bound access token:
+
+  <%= config.bin %> <%= command.id %> --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com --dpop
 
 # flags.browser.summary
 
@@ -83,3 +89,15 @@ Unable to open the browser you specified (%s).
 # verificationCode
 
 - Verification Code: %s — If prompted, enter this code in your browser window.
+
+# authTimeoutWithoutDpop.actions
+
+- If the browser showed "missing required dpop_jkt for code binding", the app requires DPoP. Run this command again with "--dpop".
+
+# error.dpopWithClientApp
+
+You can't use --dpop with --client-app, because client app tokens aren't bound to a DPoP key.
+
+# error.dpopWithClientApp.actions
+
+- Run the command again without --dpop.

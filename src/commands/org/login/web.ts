@@ -37,6 +37,7 @@ export type ExecuteLoginFlowParams = {
   oauthConfig: OAuth2Config;
   browser?: string;
   scopes?: string;
+  dpop?: boolean;
 } & ({ clientApp: { name: string; username: string } } | { clientApp?: undefined });
 
 export default class LoginWeb extends SfCommand<AuthFields> {
@@ -102,6 +103,12 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       summary: messages.getMessage('flags.username.summary'),
       dependsOn: ['client-app'],
     }),
+    dpop: Flags.boolean({
+      summary: commonMessages.getMessage('flags.dpop.summary'),
+      description: commonMessages.getMessage('flags.dpop.description'),
+      default: false,
+      allowNo: true,
+    }),
     scopes: Flags.string({
       summary: messages.getMessage('flags.scopes.summary'),
       parse: async (input: string) => {
@@ -116,7 +123,11 @@ export default class LoginWeb extends SfCommand<AuthFields> {
   private logger = Logger.childFromRoot(this.constructor.name);
 
   public async run(): Promise<AuthFields> {
-    const { flags } = await this.parse(LoginWeb);
+    const { flags, metadata } = await this.parse(LoginWeb);
+    // Client app tokens are always bearer tokens. Reject an explicit --dpop, but accept --no-dpop and a defaulted value.
+    if (flags['client-app'] && flags.dpop && !metadata.flags.dpop?.setFromDefault) {
+      throw messages.createError('error.dpopWithClientApp');
+    }
     if (isContainerMode()) {
       throw new SfError(messages.getMessage('error.headlessWebAuth'));
     }
@@ -173,6 +184,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
         browser: flags.browser,
         clientApp: undefined,
         scopes: flags.scopes,
+        dpop: flags.dpop,
       });
       await authInfo.handleAliasAndDefaultSettings({
         alias: flags.alias,
@@ -184,6 +196,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
 
       const successMsg = commonMessages.getMessage('authorizeCommandSuccess', [fields.username, fields.orgId]);
       this.logSuccess(successMsg);
+      common.reportDpopTokenType(this, flags.dpop, fields.tokenType);
 
       return common.redactAuthFields(fields);
     } catch (err) {
@@ -191,6 +204,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       if (err instanceof SfError && err.name === 'AuthCodeExchangeError') {
         err.message = messages.getMessage('invalidClientId', [err.message]);
       }
+      if (err instanceof SfError) setDpopActions(err, flags.dpop);
       throw err;
     }
   }
@@ -202,6 +216,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
     browser,
     clientApp,
     scopes,
+    dpop,
   }: ExecuteLoginFlowParams): Promise<AuthInfo> {
     // The server handles 2 possible auth scenarios:
     // a. 1st time auth, creates auth file.
@@ -213,6 +228,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       },
       clientApp: clientApp?.name,
       username: clientApp?.username,
+      dpop,
     });
     await oauthServer.start();
     const browserApp = browser && browser in apps ? (browser as AppName) : undefined;
@@ -253,6 +269,22 @@ export function waitForProcessExit(childProcess: ChildProcess): Promise<void> {
     }
   });
 }
+
+/**
+ * Replaces core's flag-neutral DPoP advice with advice that names this command's flag.
+ *
+ * @param err The error thrown by the login flow. Its `actions` are changed in place.
+ * @param dpop Whether the login requested DPoP.
+ */
+const setDpopActions = (err: Error & { actions?: string[] }, dpop: boolean): void => {
+  if (err.name === 'DpopRequiredForLoginError') {
+    err.actions = commonMessages.getMessages('dpopRequiredForLogin.actions');
+  }
+  // Core adds DPoP advice to the timeout only when the login didn't use DPoP.
+  if (err.name === 'AuthTimeoutError' && !dpop && err.actions?.length) {
+    err.actions = messages.getMessages('authTimeoutWithoutDpop.actions');
+  }
+};
 
 const isContainerMode = (): boolean => {
   const env = new Env();

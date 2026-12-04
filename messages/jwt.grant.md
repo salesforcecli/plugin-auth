@@ -36,6 +36,10 @@ We recommend that you set an alias when you log into an org. Aliases make it eas
 
   <%= config.bin %> <%= command.id %> --username jdoe@example.org --jwt-key-file /Users/jdoe/JWT/server.key --client-id 04580y4051234051 --alias ci-org --set-default --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com
 
+- Log in with a DPoP-bound access token:
+
+  <%= config.bin %> <%= command.id %> --username jdoe@example.org --jwt-key-file /Users/jdoe/JWT/server.key --client-id 04580y4051234051 --dpop
+
 # flags.username.summary
 
 Username of the user logging in.
