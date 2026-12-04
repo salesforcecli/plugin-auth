@@ -55,3 +55,25 @@ Access token of user to use for authentication
 # noPrompt
 
 do not prompt for confirmation
+
+# flags.dpop.summary
+
+Bind the org's access token to a DPoP key on this computer.
+
+# flags.dpop.description
+
+DPoP (RFC 9449) is off by default. With --dpop, the org can issue a DPoP-bound token, which can't be used without the private key stored in this computer's OS keychain. A stolen copy of the token is then useless on its own. The org decides whether the token it returns is DPoP-bound or a standard bearer token.
+
+DPoP-bound sessions don't work yet with commands that use the Streaming API (such as "sf apex tail log" and async "sf apex run test"), with tools that send the access token themselves, or with exporting an SFDX auth URL.
+
+# dpopRequiredForLogin.actions
+
+- The app requires DPoP. Run this command again with "--dpop".
+
+# dpopTokenIssued
+
+The org issued a DPoP-bound access token.
+
+# dpopTokenNotIssued
+
+The org returned a bearer token, so this session isn't DPoP-bound. The org's app might not support DPoP.

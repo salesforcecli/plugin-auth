@@ -27,12 +27,7 @@
                 "const": "web"
               }
             },
-            "required": [
-              "clientId",
-              "accessToken",
-              "refreshToken",
-              "oauthFlow"
-            ],
+            "required": ["clientId", "accessToken", "refreshToken", "oauthFlow"],
             "additionalProperties": false
           }
         },
@@ -111,6 +106,19 @@
         "tracksSource": {
           "type": "boolean"
         },
+        "tokenType": {
+          "type": "string",
+          "enum": ["DPoP", "Bearer"],
+          "description": "The access token's `token_type`. `DPoP` tokens are only accepted with a proof from the key below."
+        },
+        "dpopKeyReference": {
+          "type": "string",
+          "description": "Reference to the DPoP private key in the OS keychain or key file. The key itself is never stored here."
+        },
+        "dpopNonce": {
+          "type": "string",
+          "description": "The last `DPoP-Nonce` the org sent."
+        },
         "name": {
           "type": "string"
         },
@@ -118,10 +126,7 @@
           "type": "string"
         },
         "namespacePrefix": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "isSandbox": {
           "type": "boolean"
@@ -130,10 +135,7 @@
           "type": "boolean"
         },
         "trailExpirationDate": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "orgEdition": {
           "type": "string"

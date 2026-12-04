@@ -59,8 +59,10 @@ const shouldExitCommand = async (noPrompt?: boolean): Promise<boolean> =>
 
 const redactAuthFields = (fields: AuthFields): AuthFields => {
   const redactedAccessToken = secretsMessages.getMessage('redacted.accessToken');
+  // The DPoP nonce only works with this session, so leave it out of the output entirely.
+  const { dpopNonce: _dpopNonce, ...rest } = fields;
   return {
-    ...fields,
+    ...rest,
     accessToken: fields.accessToken ? redactedAccessToken : undefined,
     refreshToken: undefined,
     clientSecret: undefined,
@@ -68,8 +70,34 @@ const redactAuthFields = (fields: AuthFields): AuthFields => {
   };
 };
 
+/** The output methods of an `SfCommand` that `reportDpopTokenType` uses. */
+type DpopReporter = {
+  log: (message: string) => void;
+  warn: (message: string) => unknown;
+};
+
+/**
+ * Tells the user whether a login that requested DPoP got a DPoP-bound token. The org decides the token type, so a
+ * DPoP request can still produce a bearer token. Prints nothing when DPoP wasn't requested.
+ *
+ * @param reporter The command whose `log` and `warn` methods print the result.
+ * @param requested Whether the login requested DPoP.
+ * @param tokenType The token type of the resulting authorization.
+ * @returns Nothing.
+ * @throws Never.
+ */
+const reportDpopTokenType = (reporter: DpopReporter, requested: boolean, tokenType?: AuthFields['tokenType']): void => {
+  if (!requested) return;
+  if (tokenType === 'DPoP') {
+    reporter.log(messages.getMessage('dpopTokenIssued'));
+  } else {
+    reporter.warn(messages.getMessage('dpopTokenNotIssued'));
+  }
+};
+
 export default {
   shouldExitCommand,
   resolveLoginUrl,
   redactAuthFields,
+  reportDpopTokenType,
 };

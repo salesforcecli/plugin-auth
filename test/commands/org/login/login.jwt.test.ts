@@ -14,17 +14,23 @@
  * limitations under the License.
  */
 
-import { AuthFields, AuthInfo, SfError } from '@salesforce/core';
+import { AuthFields, AuthInfo, Messages, SfError } from '@salesforce/core';
 import { MockTestOrgData, TestContext } from '@salesforce/core/testSetup';
 import { StubbedType, stubInterface } from '@salesforce/ts-sinon';
 import { expect } from 'chai';
-import { stubUx } from '@salesforce/sf-plugins-core';
+import type sinon from 'sinon';
+import { stubSfCommandUx, stubUx } from '@salesforce/sf-plugins-core';
 import LoginJwt from '../../../../src/commands/org/login/jwt.js';
 
 type Options = {
   authInfoCreateFails?: boolean;
+  authInfoCreateError?: Error;
   existingAuth?: boolean;
+  tokenType?: AuthFields['tokenType'];
 };
+
+Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
+const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
 
 describe('org:login:jwt', () => {
   const $$ = new TestContext();
@@ -32,10 +38,12 @@ describe('org:login:jwt', () => {
   const testData = new MockTestOrgData();
   let authFields: AuthFields;
   let authInfoStub: StubbedType<AuthInfo>;
+  let createStub: sinon.SinonStub;
 
   async function prepareStubs(options: Options = {}): Promise<void> {
     authFields = await testData.getConfig();
     delete authFields.isDevHub;
+    if (options.tokenType) authFields.tokenType = options.tokenType;
 
     authInfoStub = stubInterface<AuthInfo>($$.SANDBOX, {
       getFields: () => authFields,
@@ -43,10 +51,12 @@ describe('org:login:jwt', () => {
 
     await $$.stubAuths(testData);
 
-    if (options.authInfoCreateFails) {
-      $$.SANDBOX.stub(AuthInfo, 'create').throws(new Error('invalid client id'));
+    if (options.authInfoCreateError) {
+      createStub = $$.SANDBOX.stub(AuthInfo, 'create').throws(options.authInfoCreateError);
+    } else if (options.authInfoCreateFails) {
+      createStub = $$.SANDBOX.stub(AuthInfo, 'create').throws(new Error('invalid client id'));
     } else if (options.existingAuth) {
-      $$.SANDBOX.stub(AuthInfo, 'create')
+      createStub = $$.SANDBOX.stub(AuthInfo, 'create')
         .onFirstCall()
         .throws(new SfError('auth exists', 'AuthInfoOverwriteError'))
         .onSecondCall()
@@ -56,7 +66,7 @@ describe('org:login:jwt', () => {
     } else {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
-      $$.SANDBOX.stub(AuthInfo, 'create').resolves(authInfoStub);
+      createStub = $$.SANDBOX.stub(AuthInfo, 'create').resolves(authInfoStub);
     }
 
     stubUx($$.SANDBOX);
@@ -208,5 +218,68 @@ describe('org:login:jwt', () => {
     } catch (_e) {
       expect.fail('Should not have thrown an error');
     }
+  });
+
+  describe('--dpop', () => {
+    const baseArgs = (): string[] => ['-u', testData.username, '-f', 'path/to/key.json', '-i', '123456'];
+    const dpopArg = (call: number): unknown => (createStub.getCall(call).args[0] as { dpop?: boolean }).dpop;
+
+    it('passes dpop: false to AuthInfo.create when the flag is omitted', async () => {
+      await prepareStubs();
+      await LoginJwt.run([...baseArgs(), '--json']);
+      expect(dpopArg(0)).to.equal(false);
+    });
+
+    it('passes dpop: true to AuthInfo.create with --dpop', async () => {
+      await prepareStubs({ tokenType: 'DPoP' });
+      await LoginJwt.run([...baseArgs(), '--dpop', '--json']);
+      expect(dpopArg(0)).to.equal(true);
+    });
+
+    it('passes dpop: false to AuthInfo.create with --no-dpop', async () => {
+      await prepareStubs();
+      await LoginJwt.run([...baseArgs(), '--no-dpop', '--json']);
+      expect(dpopArg(0)).to.equal(false);
+    });
+
+    it('passes dpop to both AuthInfo.create calls when the authorization already exists', async () => {
+      await prepareStubs({ existingAuth: true, tokenType: 'DPoP' });
+      await LoginJwt.run([...baseArgs(), '--dpop', '--json']);
+      // Only the login attempts pass oauth2Options; any other AuthInfo.create call is a lookup of the saved auth.
+      const loginCalls = createStub.getCalls().filter((c) => 'oauth2Options' in (c.args[0] as object));
+      expect(loginCalls).to.have.length(2);
+      expect(loginCalls.map((c) => (c.args[0] as { dpop?: boolean }).dpop)).to.deep.equal([true, true]);
+    });
+
+    it('throws DpopRequiredForLoginError unwrapped, with an action that names --dpop', async () => {
+      await prepareStubs({
+        authInfoCreateError: new SfError('The app requires DPoP.', 'DpopRequiredForLoginError', ['core action']),
+      });
+      try {
+        await LoginJwt.run([...baseArgs(), '--json']);
+        expect.fail('Should have thrown an error');
+      } catch (e) {
+        const err = e as SfError;
+        expect(err.name).to.equal('DpopRequiredForLoginError');
+        expect(err.actions).to.deep.equal(commonMessages.getMessages('dpopRequiredForLogin.actions'));
+      }
+    });
+
+    it('warns when --dpop was requested but the org returned a bearer token', async () => {
+      await prepareStubs({ tokenType: 'Bearer' });
+      const uxStubs = stubSfCommandUx($$.SANDBOX);
+      await LoginJwt.run(baseArgs());
+      expect(uxStubs.warn.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.false;
+      await LoginJwt.run([...baseArgs(), '--dpop']);
+      expect(uxStubs.warn.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.true;
+    });
+
+    it('logs that the token is DPoP-bound when the org issued one', async () => {
+      await prepareStubs({ tokenType: 'DPoP' });
+      const uxStubs = stubSfCommandUx($$.SANDBOX);
+      await LoginJwt.run([...baseArgs(), '--dpop']);
+      expect(uxStubs.log.calledWith(commonMessages.getMessage('dpopTokenIssued'))).to.be.true;
+      expect(uxStubs.warn.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.false;
+    });
   });
 });

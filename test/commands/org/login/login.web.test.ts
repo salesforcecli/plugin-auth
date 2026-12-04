@@ -17,7 +17,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
 import { Config } from '@oclif/core';
-import { AuthFields, AuthInfo, SfError, Messages } from '@salesforce/core';
+import { AuthFields, AuthInfo, SfError, Messages, WebOAuthServer } from '@salesforce/core';
 import { MockTestOrgData, TestContext } from '@salesforce/core/testSetup';
 import { StubbedType, stubInterface, stubMethod } from '@salesforce/ts-sinon';
 import { assert, expect } from 'chai';
@@ -32,6 +32,7 @@ import LoginWeb, {
 describe('org:login:web', () => {
   Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
   const messages = Messages.loadMessages('@salesforce/plugin-auth', 'web.login');
+  const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
   const $$ = new TestContext();
   const testData = new MockTestOrgData();
   const config = stubInterface<Config>($$.SANDBOX, {
@@ -390,6 +391,149 @@ describe('org:login:web', () => {
       expect(result.username).to.equal(authFields.username);
       expect(warnStub.args.flat().some((arg) => typeof arg === 'string' && arg.includes('SF_TEMP_SHOW_SECRETS'))).to.be
         .false;
+    });
+  });
+
+  describe('--dpop', () => {
+    const clientAppArgs = ['--client-app', 'MyApp', '--username', 'test@example.com'];
+
+    const setUp = async (tokenType?: AuthFields['tokenType']): Promise<ReturnType<typeof stubMethod>> => {
+      authFields = { ...(await testData.getConfig()), ...(tokenType ? { tokenType } : {}) };
+      $$.SANDBOX.stub(SfCommand.prototype, 'secretPrompt').resolves('');
+      $$.SANDBOX.stub(SfCommand.prototype, 'confirm').resolves(false);
+      authInfoStub = stubInterface<AuthInfo>($$.SANDBOX, { getFields: () => authFields });
+      // @ts-ignore
+      $$.SANDBOX.stub(AuthInfo, 'create').resolves(authInfoStub);
+      $$.SANDBOX.stub(AuthInfo, 'listAllAuthorizations').resolves([]);
+      return stubMethod($$.SANDBOX, LoginWeb.prototype, 'executeLoginFlow').resolves(authInfoStub);
+    };
+
+    const newLogin = (args: string[]): LoginWeb => {
+      // @ts-ignore
+      const login = new LoginWeb(args, config);
+      // @ts-ignore because protected member
+      login.ux = uxStub;
+      return login;
+    };
+
+    const dpopArg = (stub: ReturnType<typeof stubMethod>): boolean | undefined =>
+      (stub.getCall(0).args[0] as ExecuteLoginFlowParams).dpop;
+
+    it('passes dpop: false to executeLoginFlow when the flag is omitted', async () => {
+      const stub = await setUp();
+      await newLogin([]).run();
+      expect(dpopArg(stub)).to.equal(false);
+    });
+
+    it('passes dpop: true to executeLoginFlow with --dpop', async () => {
+      const stub = await setUp('DPoP');
+      await newLogin(['--dpop']).run();
+      expect(dpopArg(stub)).to.equal(true);
+    });
+
+    it('passes dpop: false to executeLoginFlow with --no-dpop', async () => {
+      const stub = await setUp();
+      await newLogin(['--no-dpop']).run();
+      expect(dpopArg(stub)).to.equal(false);
+    });
+
+    it('passes dpop from executeLoginFlow to WebOAuthServer.create', async () => {
+      const serverStub = $$.SANDBOX.stub(WebOAuthServer, 'create').rejects(new Error('stop after create'));
+      const login = newLogin([]);
+      try {
+        // @ts-ignore because private member
+        await login.executeLoginFlow({ oauthConfig: {}, dpop: true });
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as Error).message).to.equal('stop after create');
+      }
+      expect((serverStub.getCall(0).args[0] as { dpop?: boolean }).dpop).to.equal(true);
+    });
+
+    it('rejects --dpop with --client-app before logging in', async () => {
+      const stub = await setUp();
+      try {
+        await newLogin([...clientAppArgs, '--dpop']).run();
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as SfError).name).to.equal('DpopWithClientAppError');
+      }
+      expect(stub.called).to.be.false;
+    });
+
+    it('accepts --no-dpop with --client-app', async () => {
+      const stub = await setUp();
+      await newLogin([...clientAppArgs, '--no-dpop']).run();
+      expect(stub.calledOnce).to.be.true;
+      expect(dpopArg(stub)).to.be.undefined;
+    });
+
+    it('accepts --client-app without a DPoP flag', async () => {
+      const stub = await setUp();
+      await newLogin(clientAppArgs).run();
+      expect(stub.calledOnce).to.be.true;
+    });
+
+    it('accepts --client-app when dpop is true only because of its default', async () => {
+      const stub = await setUp();
+      $$.SANDBOX.stub(LoginWeb.flags.dpop, 'default').value(true);
+      await newLogin(clientAppArgs).run();
+      expect(stub.calledOnce).to.be.true;
+    });
+
+    it('replaces the actions on DpopRequiredForLoginError with ones that name --dpop', async () => {
+      const login = await createNewLoginCommandWithError('DpopRequiredForLoginError');
+      try {
+        await login.run();
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as SfError).actions).to.deep.equal(commonMessages.getMessages('dpopRequiredForLogin.actions'));
+      }
+    });
+
+    it('replaces core DPoP advice on AuthTimeoutError when DPoP was not requested', async () => {
+      await setUp();
+      $$.SANDBOX.restore();
+      authFields = await testData.getConfig();
+      stubMethod($$.SANDBOX, LoginWeb.prototype, 'executeLoginFlow').throws(
+        () => new SfError('timed out', 'AuthTimeoutError', ['core dpop advice'])
+      );
+      try {
+        await newLogin([]).run();
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as SfError).actions).to.deep.equal(messages.getMessages('authTimeoutWithoutDpop.actions'));
+      }
+    });
+
+    it('leaves AuthTimeoutError without actions unchanged', async () => {
+      stubMethod($$.SANDBOX, LoginWeb.prototype, 'executeLoginFlow').throws(
+        () => new SfError('timed out', 'AuthTimeoutError')
+      );
+      try {
+        await newLogin(['--dpop']).run();
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as SfError).actions).to.be.undefined;
+      }
+    });
+
+    it('warns when --dpop was requested but the org returned a bearer token', async () => {
+      await setUp('Bearer');
+      const login = newLogin(['--dpop']);
+      const warnStub = $$.SANDBOX.stub(login, 'warn');
+      await login.run();
+      expect(warnStub.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.true;
+    });
+
+    it('prints no token type when DPoP was not requested', async () => {
+      await setUp('Bearer');
+      const login = newLogin([]);
+      const warnStub = $$.SANDBOX.stub(login, 'warn');
+      const logStub = $$.SANDBOX.stub(login, 'log');
+      await login.run();
+      expect(warnStub.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.false;
+      expect(logStub.calledWith(commonMessages.getMessage('dpopTokenIssued'))).to.be.false;
     });
   });
 });
