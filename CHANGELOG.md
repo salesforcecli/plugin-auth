@@ -1,3 +1,9 @@
+## [6.0.8](https://github.com/salesforcecli/plugin-auth/compare/6.0.7...6.0.8) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([3f9857c](https://github.com/salesforcecli/plugin-auth/commit/3f9857c37625b1f52a6ce4b14c8e538ee8bd21d6))
+
 ## [6.0.7](https://github.com/salesforcecli/plugin-auth/compare/6.0.6...6.0.7) (2026-11-12)
 
 ### Bug Fixes
