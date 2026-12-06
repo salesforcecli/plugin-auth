@@ -1,3 +1,9 @@
+## [6.0.9](https://github.com/salesforcecli/plugin-auth/compare/6.0.8...6.0.9) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump websocket-driver from 0.7.5 to 0.8.3 ([e8847ef](https://github.com/salesforcecli/plugin-auth/commit/e8847efde839c5d1634022f1efea8c80e5cb6c09))
+
 ## [6.0.8](https://github.com/salesforcecli/plugin-auth/compare/6.0.7...6.0.8) (2026-12-06)
 
 ### Bug Fixes
