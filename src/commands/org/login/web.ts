@@ -16,11 +16,13 @@
 
 import { type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import open, { apps, AppName } from 'open';
+import open from 'open';
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
 import { AuthFields, AuthInfo, Logger, Messages, OAuth2Config, SfError, WebOAuthServer } from '@salesforce/core';
 import { Env } from '@salesforce/kit';
 import common from '../../../common.js';
+import { BROWSERS, type Browser, getBrowserApp } from '../../../browsers.js';
+import { getConfiguredBrowser } from '../../../configuredBrowser.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'web.login');
@@ -35,7 +37,7 @@ export const getVerificationCode = (codeBuilderState: string): string => {
 
 export type ExecuteLoginFlowParams = {
   oauthConfig: OAuth2Config;
-  browser?: string;
+  browser?: Browser;
   scopes?: string;
 } & ({ clientApp: { name: string; username: string } } | { clientApp?: undefined });
 
@@ -51,7 +53,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       char: 'b',
       summary: messages.getMessage('flags.browser.summary'),
       description: messages.getMessage('flags.browser.description'),
-      options: ['chrome', 'edge', 'firefox'], // These are ones supported by "open" package
+      options: BROWSERS, // These are ones supported by "open" package
     })(),
     'client-id': Flags.string({
       char: 'i',
@@ -132,6 +134,10 @@ export default class LoginWeb extends SfCommand<AuthFields> {
 
     if (await common.shouldExitCommand(flags['no-prompt'])) return {};
 
+    // precedence: --browser flag, then the org-browser config variable (SF_ORG_BROWSER, local config, global config),
+    // then the system default browser.
+    const browser = flags.browser ?? (await getConfiguredBrowser((msg) => this.warn(msg)));
+
     // Add ca/eca to already existing auth info.
     // TODO: deprecate Client App login until use-case arises.
     if (flags['client-app'] && flags.username) {
@@ -149,7 +155,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
 
       await this.executeLoginFlow({
         oauthConfig,
-        browser: flags.browser,
+        browser,
         clientApp: { name: flags['client-app'], username: flags.username },
         scopes: flags.scopes,
       });
@@ -170,7 +176,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
     try {
       const authInfo = await this.executeLoginFlow({
         oauthConfig,
-        browser: flags.browser,
+        browser,
         clientApp: undefined,
         scopes: flags.scopes,
       });
@@ -215,8 +221,8 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       username: clientApp?.username,
     });
     await oauthServer.start();
-    const browserApp = browser && browser in apps ? (browser as AppName) : undefined;
-    const openOptions = browserApp ? { app: { name: apps[browserApp] }, wait: false } : { wait: false };
+    const browserApp = browser;
+    const openOptions = browserApp ? { app: { name: getBrowserApp(browserApp) }, wait: false } : { wait: false };
     this.logger.debug(`Opening browser ${browserApp ?? ''}`);
     await open(oauthServer.getAuthorizationUrl(), openOptions).then((childProcess) =>
       waitForProcessExit(childProcess).then(
