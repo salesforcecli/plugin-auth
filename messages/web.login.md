@@ -38,11 +38,11 @@ You can also use this command to link one or more connected or external client a
 
 # flags.browser.summary
 
-Browser in which to open the org.
+Browser in which to open the org. Overrides the org-browser configuration variable.
 
 # flags.browser.description
 
-If you don’t specify --browser, the command uses your default browser. The exact names of the browser applications differ depending on the operating system you're on; check your documentation for details.
+Supported browsers are "chrome", "edge", "firefox", "brave", and "safari" (macOS only). If you don’t specify --browser, the command uses the browser set with the "org-browser" configuration variable, or your system default browser if the variable isn’t set. To set a default browser for the current project, run "sf config set org-browser=<browser>"; add --global to set it for all projects. The exact names of the browser applications differ depending on the operating system you're on; check your documentation for details.
 
 # flags.client-app.summary
 
@@ -79,6 +79,14 @@ Unable to open the browser you specified (%s).
 # error.cannotOpenBrowser.actions
 
 - Ensure that %s is installed on your computer. Or specify a different browser using the --browser flag.
+
+# error.browserNotSupportedOnPlatform
+
+The %s browser isn't supported on this platform (%s).
+
+# warning.ignoringInvalidBrowser
+
+Ignoring unsupported org-browser value "%s". Supported browsers are: %s. Using your default browser instead.
 
 # verificationCode
 

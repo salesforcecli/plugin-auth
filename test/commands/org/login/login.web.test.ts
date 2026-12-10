@@ -17,6 +17,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
 import { Config } from '@oclif/core';
+import type sinon from 'sinon';
 import { AuthFields, AuthInfo, SfError, Messages } from '@salesforce/core';
 import { MockTestOrgData, TestContext } from '@salesforce/core/testSetup';
 import { StubbedType, stubInterface, stubMethod } from '@salesforce/ts-sinon';
@@ -390,6 +391,78 @@ describe('org:login:web', () => {
       expect(result.username).to.equal(authFields.username);
       expect(warnStub.args.flat().some((arg) => typeof arg === 'string' && arg.includes('SF_TEMP_SHOW_SECRETS'))).to.be
         .false;
+    });
+  });
+
+  describe('browser selection', () => {
+    const originalEnv = process.env.SF_ORG_BROWSER;
+
+    beforeEach(() => {
+      delete process.env.SF_ORG_BROWSER;
+    });
+
+    afterEach(() => {
+      if (originalEnv === undefined) delete process.env.SF_ORG_BROWSER;
+      else process.env.SF_ORG_BROWSER = originalEnv;
+    });
+
+    const runAndGetBrowser = async (flags: string[] = []): Promise<{ browser?: string; login: LoginWeb }> => {
+      const login = await createNewLoginCommand(flags, false, undefined);
+      await login.run();
+      // executeLoginFlow was stubbed by createNewLoginCommand
+      const stub = (LoginWeb.prototype as unknown as { executeLoginFlow: sinon.SinonStub }).executeLoginFlow;
+      return { browser: (stub.getCall(0).args[0] as ExecuteLoginFlowParams).browser, login };
+    };
+
+    it('accepts brave and safari as --browser values', () => {
+      expect(LoginWeb.flags.browser.options).to.include.members(['brave', 'safari']);
+    });
+
+    it('uses no browser (the system default) when nothing is configured', async () => {
+      const { browser } = await runAndGetBrowser();
+      expect(browser).to.be.undefined;
+    });
+
+    it('uses the browser from local or global config', async () => {
+      await $$.stubConfig({ 'org-browser': 'brave' });
+      const { browser } = await runAndGetBrowser();
+      expect(browser).to.equal('brave');
+    });
+
+    it('prefers SF_ORG_BROWSER over config', async () => {
+      await $$.stubConfig({ 'org-browser': 'brave' });
+      process.env.SF_ORG_BROWSER = 'firefox';
+      const { browser } = await runAndGetBrowser();
+      expect(browser).to.equal('firefox');
+    });
+
+    it('prefers the --browser flag over config', async () => {
+      await $$.stubConfig({ 'org-browser': 'brave' });
+      // createNewLoginCommand sets login.flags itself, so set the flag through the parsed flags
+      authFields = await testData.getConfig();
+      $$.SANDBOX.stub(SfCommand.prototype, 'secretPrompt').resolves('');
+      $$.SANDBOX.stub(SfCommand.prototype, 'confirm').resolves(false);
+      authInfoStub = stubInterface<AuthInfo>($$.SANDBOX, { getFields: () => authFields });
+      const executeLoginFlowStub = stubMethod($$.SANDBOX, LoginWeb.prototype, 'executeLoginFlow').resolves(
+        authInfoStub
+      );
+      $$.SANDBOX.stub(AuthInfo, 'listAllAuthorizations').resolves([]);
+      // @ts-ignore
+      const login = new LoginWeb(['--browser', 'chrome'], config);
+      // @ts-ignore because protected member
+      login.ux = uxStub;
+      await login.run();
+      expect((executeLoginFlowStub.getCall(0).args[0] as ExecuteLoginFlowParams).browser).to.equal('chrome');
+    });
+
+    it('warns about and ignores an unsupported configured browser', async () => {
+      process.env.SF_ORG_BROWSER = 'netscape';
+      const login = await createNewLoginCommand([], false, undefined);
+      const warnStub = $$.SANDBOX.stub(login, 'warn');
+      await login.run();
+      const stub = (LoginWeb.prototype as unknown as { executeLoginFlow: sinon.SinonStub }).executeLoginFlow;
+      expect((stub.getCall(0).args[0] as ExecuteLoginFlowParams).browser).to.be.undefined;
+      expect((warnStub.args.flat() as string[]).join(' ')).to.include('netscape');
     });
   });
 });
