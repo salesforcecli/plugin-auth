@@ -18,6 +18,8 @@ See https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfd
 
 We recommend that you set an alias when you log into an org. Aliases make it easy to later reference this org when running commands that require it. If you don’t set an alias, you use the username that you specified when you logged in to the org. If you run multiple commands that reference the same org, consider setting the org as your default. Use --set-default for your default scratch org or sandbox, or --set-default-dev-hub for your default Dev Hub.
 
+Use --dpop to bind the org's access token to a DPoP key on this computer.
+
 # examples
 
 - Log into an org with username jdoe@example.org and on the default instance URL (https://login.salesforce.com). The private key is stored in the file /Users/jdoe/JWT/server.key and the command uses the connected app with consumer key (client id) 04580y4051234051.
@@ -35,6 +37,10 @@ We recommend that you set an alias when you log into an org. Aliases make it eas
 - Log in to a sandbox using URL https://MyDomainName--SandboxName.sandbox.my.salesforce.com:
 
   <%= config.bin %> <%= command.id %> --username jdoe@example.org --jwt-key-file /Users/jdoe/JWT/server.key --client-id 04580y4051234051 --alias ci-org --set-default --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com
+
+- Log in with a DPoP-bound access token:
+
+  <%= config.bin %> <%= command.id %> --username jdoe@example.org --jwt-key-file /Users/jdoe/JWT/server.key --client-id 04580y4051234051 --dpop
 
 # flags.username.summary
 

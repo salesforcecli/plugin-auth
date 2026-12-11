@@ -64,6 +64,24 @@ describe('org:login:jwt NUTs', () => {
     execCmd(`auth:logout -p -o ${username}`, { ensureExitCode: 0 });
   });
 
+  it('should authorize with a bearer token when --dpop is omitted', () => {
+    const command = `org:login:jwt -d -o ${username} -i ${clientId} -f ${jwtKey} -r ${instanceUrl} --json`;
+    const json = execCmd<AuthFields>(command, { ensureExitCode: 0 }).jsonOutput?.result as AuthFields;
+    expect(json.tokenType).to.equal('Bearer');
+    expect(json.dpopKeyReference).to.be.undefined;
+    execCmd(`auth:logout -p -o ${username}`, { ensureExitCode: 0 });
+  });
+
+  it('should create a DPoP key with --dpop', () => {
+    const command = `org:login:jwt -d -o ${username} -i ${clientId} -f ${jwtKey} -r ${instanceUrl} --dpop --json`;
+    const json = execCmd<AuthFields>(command, { ensureExitCode: 0 }).jsonOutput?.result as AuthFields;
+    expect(json.dpopKeyReference).to.be.a('string');
+    // The org decides the token type, so only check that one was recorded.
+    expect(json.tokenType).to.be.oneOf(['DPoP', 'Bearer']);
+    expect(json).to.not.have.property('dpopNonce');
+    execCmd(`auth:logout -p -o ${username}`, { ensureExitCode: 0 });
+  });
+
   it('should throw correct error for JwtAuthError', () => {
     const command = `org:login:jwt -d -o ${username} -i incorrect -f ${jwtKey} -r ${instanceUrl} --json`;
     const json = execCmd(command).jsonOutput;

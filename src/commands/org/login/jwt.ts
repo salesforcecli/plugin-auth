@@ -17,13 +17,13 @@
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
 import { AuthFields, AuthInfo, AuthRemover, Logger, Messages, SfError } from '@salesforce/core';
 import { Interfaces } from '@oclif/core';
-import common from '../../../common.js';
+import common, { type RedactedAuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'jwt.grant');
 const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
 
-export default class LoginJwt extends SfCommand<AuthFields> {
+export default class LoginJwt extends SfCommand<RedactedAuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -86,12 +86,18 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       deprecateAliases: true,
       aliases: ['noprompt'],
     }),
+    dpop: Flags.boolean({
+      summary: commonMessages.getMessage('flags.dpop.summary'),
+      description: commonMessages.getMessage('flags.dpop.description'),
+      default: false,
+      allowNo: true,
+    }),
     loglevel,
   };
   private flags!: Interfaces.InferredFlags<typeof LoginJwt.flags>;
   private logger = Logger.childFromRoot(this.constructor.name);
 
-  public async run(): Promise<AuthFields> {
+  public async run(): Promise<RedactedAuthFields> {
     const { flags } = await this.parse(LoginJwt);
     this.flags = flags;
     // eslint-disable-next-line no-useless-assignment -- assignment isn't actually useless.
@@ -109,6 +115,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       result = authInfo.getFields(true);
       await AuthInfo.identifyPossibleScratchOrgs(result, authInfo);
     } catch (err) {
+      if (err instanceof SfError && common.setDpopActions(err)) throw err;
       const msg = err instanceof Error ? `${err.name}::${err.message}` : typeof err === 'string' ? err : 'UNKNOWN';
       throw SfError.create({
         message: messages.getMessage('JwtGrantError', [msg]),
@@ -119,6 +126,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
 
     const successMsg = commonMessages.getMessage('authorizeCommandSuccess', [result.username, result.orgId]);
     this.logSuccess(successMsg);
+    common.reportDpopTokenType(this, flags.dpop, result.tokenType);
 
     return common.redactAuthFields(result);
   }
@@ -138,6 +146,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       authInfo = await AuthInfo.create({
         username: this.flags.username,
         oauth2Options,
+        dpop: this.flags.dpop,
       });
     } catch (error) {
       const err = error as SfError;
@@ -148,6 +157,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
         authInfo = await AuthInfo.create({
           username: this.flags.username,
           oauth2Options,
+          dpop: this.flags.dpop,
         });
       } else {
         throw err;

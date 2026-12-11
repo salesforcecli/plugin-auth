@@ -16,10 +16,10 @@
 
 import fs from 'node:fs/promises';
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
-import { AuthFields, AuthInfo, Messages } from '@salesforce/core';
+import { AuthInfo, Messages } from '@salesforce/core';
 import { AnyJson } from '@salesforce/ts-types';
 import { parseJson } from '@salesforce/kit';
-import common from '../../../common.js';
+import common, { type RedactedAuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'sfdxurl.store');
@@ -31,7 +31,7 @@ type AuthJson = AnyJson & {
   result?: AnyJson & { sfdxAuthUrl: string };
   sfdxAuthUrl: string;
 };
-export default class LoginSfdxUrl extends SfCommand<AuthFields> {
+export default class LoginSfdxUrl extends SfCommand<RedactedAuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description', [AUTH_URL_FORMAT]);
   public static readonly examples = messages.getMessages('examples');
@@ -85,7 +85,7 @@ export default class LoginSfdxUrl extends SfCommand<AuthFields> {
     loglevel,
   };
 
-  public async run(): Promise<AuthFields> {
+  public async run(): Promise<RedactedAuthFields> {
     const { flags } = await this.parse(LoginSfdxUrl);
     if (await common.shouldExitCommand(flags['no-prompt'])) return {};
 

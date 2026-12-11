@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-import { ConfigContents, SfdcUrl, SfProject, Global, Mode } from '@salesforce/core';
+import { ConfigContents, SfdcUrl, SfProject, Global, Mode, Messages } from '@salesforce/core';
 import { assert, expect } from 'chai';
 import { TestContext, uniqid } from '@salesforce/core/testSetup';
 import common from '../src/common.js';
+
+Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
+const messages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
 
 const projectSetup = async ($$: TestContext, inProject = true, contents?: ConfigContents): Promise<void> => {
   $$.inProject(inProject);
@@ -203,5 +206,46 @@ describe('common unit tests', () => {
       const shouldExit = await common.shouldExitCommand();
       expect(shouldExit).to.be.false;
     });
+  });
+
+  describe('redactAuthFields', () => {
+    it('removes the DPoP nonce and keeps the token type and key reference', () => {
+      const result = common.redactAuthFields({
+        accessToken: 'token',
+        dpopNonce: 'nonce',
+        tokenType: 'DPoP',
+        dpopKeyReference: 'key-ref',
+      });
+      expect(result).to.not.have.property('dpopNonce');
+      expect(result.tokenType).to.equal('DPoP');
+      expect(result.dpopKeyReference).to.equal('key-ref');
+    });
+  });
+
+  describe('reportDpopTokenType', () => {
+    const reporter = () => ({ log: $$.SANDBOX.stub(), warn: $$.SANDBOX.stub() });
+
+    it('prints nothing when DPoP was not requested', () => {
+      const r = reporter();
+      common.reportDpopTokenType(r, false, 'Bearer');
+      expect(r.log.called).to.be.false;
+      expect(r.warn.called).to.be.false;
+    });
+
+    it('logs that the token is DPoP-bound when the org issued one', () => {
+      const r = reporter();
+      common.reportDpopTokenType(r, true, 'DPoP');
+      expect(r.log.calledOnceWith(messages.getMessage('dpopTokenIssued'))).to.be.true;
+      expect(r.warn.called).to.be.false;
+    });
+
+    for (const tokenType of ['Bearer', undefined] as const) {
+      it(`warns when DPoP was requested and the token type is ${String(tokenType)}`, () => {
+        const r = reporter();
+        common.reportDpopTokenType(r, true, tokenType);
+        expect(r.warn.calledOnceWith(messages.getMessage('dpopTokenNotIssued'))).to.be.true;
+        expect(r.log.called).to.be.false;
+      });
+    }
   });
 });
