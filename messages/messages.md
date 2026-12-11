@@ -70,6 +70,10 @@ DPoP-bound sessions don't work yet with commands that use the Streaming API (suc
 
 - The app requires DPoP. Run this command again with "--dpop".
 
+# dpopAuthConfiguration.actions
+
+- Run this command again with "--no-dpop".
+
 # dpopTokenIssued
 
 The org issued a DPoP-bound access token.

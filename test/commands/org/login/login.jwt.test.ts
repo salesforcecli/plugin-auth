@@ -245,9 +245,14 @@ describe('org:login:jwt', () => {
     it('passes dpop to both AuthInfo.create calls when the authorization already exists', async () => {
       await prepareStubs({ existingAuth: true, tokenType: 'DPoP' });
       await LoginJwt.run([...baseArgs(), '--dpop', '--json']);
-      // Only the login attempts pass oauth2Options; any other AuthInfo.create call is a lookup of the saved auth.
-      const loginCalls = createStub.getCalls().filter((c) => 'oauth2Options' in (c.args[0] as object));
+      // Only the login attempts pass oauth2Options. Core also calls AuthInfo.create with just a username to look up
+      // saved auths (AuthInfo.identifyPossibleScratchOrgs -> listAllAuthorizations). The number of lookups depends on
+      // core, so check their shape instead of the total call count.
+      const calls = createStub.getCalls();
+      const loginCalls = calls.filter((c) => 'oauth2Options' in (c.args[0] as object));
+      const otherCallKeys = calls.filter((c) => !loginCalls.includes(c)).map((c) => Object.keys(c.args[0] as object));
       expect(loginCalls).to.have.length(2);
+      expect(otherCallKeys).to.deep.equal(otherCallKeys.map(() => ['username']));
       expect(loginCalls.map((c) => (c.args[0] as { dpop?: boolean }).dpop)).to.deep.equal([true, true]);
     });
 
@@ -265,11 +270,17 @@ describe('org:login:jwt', () => {
       }
     });
 
-    it('warns when --dpop was requested but the org returned a bearer token', async () => {
+    it('prints no token type when DPoP was not requested', async () => {
       await prepareStubs({ tokenType: 'Bearer' });
       const uxStubs = stubSfCommandUx($$.SANDBOX);
       await LoginJwt.run(baseArgs());
       expect(uxStubs.warn.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.false;
+      expect(uxStubs.log.calledWith(commonMessages.getMessage('dpopTokenIssued'))).to.be.false;
+    });
+
+    it('warns when --dpop was requested but the org returned a bearer token', async () => {
+      await prepareStubs({ tokenType: 'Bearer' });
+      const uxStubs = stubSfCommandUx($$.SANDBOX);
       await LoginJwt.run([...baseArgs(), '--dpop']);
       expect(uxStubs.warn.calledWith(commonMessages.getMessage('dpopTokenNotIssued'))).to.be.true;
     });

@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$ref": "#/definitions/AuthFields",
+  "$ref": "#/definitions/RedactedAuthFields",
   "definitions": {
-    "AuthFields": {
+    "RedactedAuthFields": {
       "type": "object",
       "properties": {
         "clientApps": {
@@ -115,10 +115,6 @@
           "type": "string",
           "description": "Reference to the DPoP private key in the OS keychain or key file. The key itself is never stored here."
         },
-        "dpopNonce": {
-          "type": "string",
-          "description": "The last `DPoP-Nonce` the org sent."
-        },
         "name": {
           "type": "string"
         },
@@ -142,7 +138,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Fields for authorization, org, and local information."
+      "description": "Fields for authorization, org, and local information, without the DPoP nonce."
     }
   }
 }

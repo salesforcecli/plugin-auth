@@ -491,6 +491,16 @@ describe('org:login:web', () => {
       }
     });
 
+    it('replaces the actions on DpopAuthConfigurationError with ones that name --no-dpop', async () => {
+      const login = await createNewLoginCommandWithError('DpopAuthConfigurationError');
+      try {
+        await login.run();
+        assert(false, 'should throw');
+      } catch (e) {
+        expect((e as SfError).actions).to.deep.equal(commonMessages.getMessages('dpopAuthConfiguration.actions'));
+      }
+    });
+
     it('replaces core DPoP advice on AuthTimeoutError when DPoP was not requested', async () => {
       await setUp();
       $$.SANDBOX.restore();

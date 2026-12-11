@@ -18,9 +18,9 @@ import { type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import open, { apps, AppName } from 'open';
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
-import { AuthFields, AuthInfo, Logger, Messages, OAuth2Config, SfError, WebOAuthServer } from '@salesforce/core';
+import { AuthInfo, Logger, Messages, OAuth2Config, SfError, WebOAuthServer } from '@salesforce/core';
 import { Env } from '@salesforce/kit';
-import common from '../../../common.js';
+import common, { type RedactedAuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'web.login');
@@ -40,7 +40,7 @@ export type ExecuteLoginFlowParams = {
   dpop?: boolean;
 } & ({ clientApp: { name: string; username: string } } | { clientApp?: undefined });
 
-export default class LoginWeb extends SfCommand<AuthFields> {
+export default class LoginWeb extends SfCommand<RedactedAuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -122,7 +122,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
 
   private logger = Logger.childFromRoot(this.constructor.name);
 
-  public async run(): Promise<AuthFields> {
+  public async run(): Promise<RedactedAuthFields> {
     const { flags, metadata } = await this.parse(LoginWeb);
     // Client app tokens are always bearer tokens. Reject an explicit --dpop, but accept --no-dpop and a defaulted value.
     if (flags['client-app'] && flags.dpop && !metadata.flags.dpop?.setFromDefault) {
@@ -204,7 +204,7 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       if (err instanceof SfError && err.name === 'AuthCodeExchangeError') {
         err.message = messages.getMessage('invalidClientId', [err.message]);
       }
-      if (err instanceof SfError) setDpopActions(err, flags.dpop);
+      if (err instanceof SfError) setWebDpopActions(err, flags.dpop);
       throw err;
     }
   }
@@ -276,10 +276,8 @@ export function waitForProcessExit(childProcess: ChildProcess): Promise<void> {
  * @param err The error thrown by the login flow. Its `actions` are changed in place.
  * @param dpop Whether the login requested DPoP.
  */
-const setDpopActions = (err: Error & { actions?: string[] }, dpop: boolean): void => {
-  if (err.name === 'DpopRequiredForLoginError') {
-    err.actions = commonMessages.getMessages('dpopRequiredForLogin.actions');
-  }
+const setWebDpopActions = (err: Error & { actions?: string[] }, dpop: boolean): void => {
+  common.setDpopActions(err);
   // Core adds DPoP advice to the timeout only when the login didn't use DPoP.
   if (err.name === 'AuthTimeoutError' && !dpop && err.actions?.length) {
     err.actions = messages.getMessages('authTimeoutWithoutDpop.actions');

@@ -17,13 +17,13 @@
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
 import { AuthFields, AuthInfo, AuthRemover, Logger, Messages, SfError } from '@salesforce/core';
 import { Interfaces } from '@oclif/core';
-import common from '../../../common.js';
+import common, { type RedactedAuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'jwt.grant');
 const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
 
-export default class LoginJwt extends SfCommand<AuthFields> {
+export default class LoginJwt extends SfCommand<RedactedAuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -97,7 +97,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
   private flags!: Interfaces.InferredFlags<typeof LoginJwt.flags>;
   private logger = Logger.childFromRoot(this.constructor.name);
 
-  public async run(): Promise<AuthFields> {
+  public async run(): Promise<RedactedAuthFields> {
     const { flags } = await this.parse(LoginJwt);
     this.flags = flags;
     // eslint-disable-next-line no-useless-assignment -- assignment isn't actually useless.
@@ -115,10 +115,7 @@ export default class LoginJwt extends SfCommand<AuthFields> {
       result = authInfo.getFields(true);
       await AuthInfo.identifyPossibleScratchOrgs(result, authInfo);
     } catch (err) {
-      if (err instanceof SfError && err.name === 'DpopRequiredForLoginError') {
-        err.actions = commonMessages.getMessages('dpopRequiredForLogin.actions');
-        throw err;
-      }
+      if (err instanceof SfError && common.setDpopActions(err)) throw err;
       const msg = err instanceof Error ? `${err.name}::${err.message}` : typeof err === 'string' ? err : 'UNKNOWN';
       throw SfError.create({
         message: messages.getMessage('JwtGrantError', [msg]),

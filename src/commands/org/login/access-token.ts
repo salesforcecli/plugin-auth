@@ -15,10 +15,10 @@
  */
 
 import { Flags, loglevel, SfCommand } from '@salesforce/sf-plugins-core';
-import { AuthFields, AuthInfo, Messages, matchesAccessToken, SfError, StateAggregator } from '@salesforce/core';
+import { AuthInfo, Messages, matchesAccessToken, SfError, StateAggregator } from '@salesforce/core';
 import { env } from '@salesforce/kit';
 import { InferredFlags } from '@oclif/core/interfaces';
-import common from '../../../common.js';
+import common, { type RedactedAuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'accesstoken.store');
@@ -26,7 +26,7 @@ const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'message
 
 const ACCESS_TOKEN_FORMAT = '"<org id>!<accesstoken>"';
 
-export default class LoginAccessToken extends SfCommand<AuthFields> {
+export default class LoginAccessToken extends SfCommand<RedactedAuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -75,7 +75,7 @@ export default class LoginAccessToken extends SfCommand<AuthFields> {
 
   private flags!: InferredFlags<typeof LoginAccessToken.flags>;
 
-  public async run(): Promise<AuthFields> {
+  public async run(): Promise<RedactedAuthFields> {
     const { flags } = await this.parse(LoginAccessToken);
     this.flags = flags;
     const instanceUrl = flags['instance-url'].href;
@@ -90,7 +90,7 @@ export default class LoginAccessToken extends SfCommand<AuthFields> {
     return AuthInfo.create({ accessTokenOptions: { accessToken, instanceUrl, loginUrl: instanceUrl } });
   }
 
-  private async storeAuthFromAccessToken(authInfo: AuthInfo): Promise<AuthFields> {
+  private async storeAuthFromAccessToken(authInfo: AuthInfo): Promise<RedactedAuthFields> {
     if (await this.overwriteAuthInfo(authInfo.getUsername())) {
       await this.saveAuthInfo(authInfo);
       const successMsg = commonMessages.getMessage('authorizeCommandSuccess', [

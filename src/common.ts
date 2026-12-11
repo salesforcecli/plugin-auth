@@ -57,7 +57,10 @@ const shouldExitCommand = async (noPrompt?: boolean): Promise<boolean> =>
     ? false
     : !(await prompts.confirm({ message: StandardColors.info(messages.getMessage('warnAuth', ['sf'])), ms: 60_000 }));
 
-const redactAuthFields = (fields: AuthFields): AuthFields => {
+/** Fields for authorization, org, and local information, without the DPoP nonce. */
+export type RedactedAuthFields = Omit<AuthFields, 'dpopNonce'>;
+
+const redactAuthFields = (fields: AuthFields): RedactedAuthFields => {
   const redactedAccessToken = secretsMessages.getMessage('redacted.accessToken');
   // The DPoP nonce only works with this session, so leave it out of the output entirely.
   const { dpopNonce: _dpopNonce, ...rest } = fields;
@@ -95,9 +98,33 @@ const reportDpopTokenType = (reporter: DpopReporter, requested: boolean, tokenTy
   }
 };
 
+/** Login errors from core whose flag-neutral actions are replaced, mapped to the message key of the replacement. */
+const dpopActionKeys: Record<string, string> = {
+  DpopRequiredForLoginError: 'dpopRequiredForLogin.actions',
+  DpopAuthConfigurationError: 'dpopAuthConfiguration.actions',
+};
+
+/**
+ * Replaces core's flag-neutral advice on a DPoP login error with advice that names the `--dpop` or `--no-dpop` flag.
+ * Handles `DpopRequiredForLoginError` (the app requires DPoP) and `DpopAuthConfigurationError` (a DPoP key couldn't be
+ * created).
+ *
+ * @param err The error thrown by the login flow. Its `actions` are changed in place when it's one of the handled
+ * errors.
+ * @returns `true` if `err` is one of the handled errors, otherwise `false`.
+ * @throws Never.
+ */
+const setDpopActions = (err: Error & { actions?: string[] }): boolean => {
+  const key = dpopActionKeys[err.name];
+  if (!key) return false;
+  err.actions = messages.getMessages(key);
+  return true;
+};
+
 export default {
   shouldExitCommand,
   resolveLoginUrl,
   redactAuthFields,
   reportDpopTokenType,
+  setDpopActions,
 };
