@@ -1,3 +1,13 @@
+# [6.1.0](https://github.com/salesforcecli/plugin-auth/compare/6.0.10...6.1.0) (2026-12-11)
+
+### Bug Fixes
+
+- feedback from code review (W-24703115) ([d0da7c3](https://github.com/salesforcecli/plugin-auth/commit/d0da7c348ce215e984154dc2ed0c0f6b44e5d6e8))
+
+### Features
+
+- added DPoP support (W-24703115) ([99de0e2](https://github.com/salesforcecli/plugin-auth/commit/99de0e2b0c7e0f876c312d7d8012f9f2a71214b5))
+
 ## [6.0.10](https://github.com/salesforcecli/plugin-auth/compare/6.0.9...6.0.10) (2026-12-06)
 
 ### Bug Fixes

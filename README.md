@@ -91,7 +91,7 @@ EXAMPLES
     $ sf org list auth
 ```
 
-_See code: [src/commands/org/list/auth.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/list/auth.ts)_
+_See code: [src/commands/org/list/auth.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/list/auth.ts)_
 
 ## `sf org login access-token`
 
@@ -148,7 +148,7 @@ FLAG DESCRIPTIONS
     To specify a sandbox, set --instance-url to "https://<MyDomainName>--<SandboxName>.sandbox.my.salesforce.com".
 ```
 
-_See code: [src/commands/org/login/access-token.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/login/access-token.ts)_
+_See code: [src/commands/org/login/access-token.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/login/access-token.ts)_
 
 ## `sf org login jwt`
 
@@ -157,7 +157,7 @@ Log in to a Salesforce org using a JSON web token (JWT).
 ```
 USAGE
   $ sf org login jwt -o <value> -f <value> -i <value> [--json] [--flags-dir <value>] [-r <value>] [-d] [-s] [-a
-    <value>]
+    <value>] [--dpop]
 
 FLAGS
   -a, --alias=<value>         Alias for the org.
@@ -167,6 +167,7 @@ FLAGS
   -o, --username=<value>      (required) Username of the user logging in.
   -r, --instance-url=<value>  URL of the instance that the org lives on.
   -s, --set-default           Set the authenticated org as the default that all org-related commands run against.
+      --[no-]dpop             Bind the org's access token to a DPoP key on this computer.
 
 GLOBAL FLAGS
   --flags-dir=<value>  Import flag values from a directory.
@@ -201,6 +202,8 @@ DESCRIPTION
   in to the org. If you run multiple commands that reference the same org, consider setting the org as your default. Use
   --set-default for your default scratch org or sandbox, or --set-default-dev-hub for your default Dev Hub.
 
+  Use --dpop to bind the org's access token to a DPoP key on this computer.
+
 ALIASES
   $ sf force auth jwt grant
   $ sf auth jwt grant
@@ -229,6 +232,11 @@ EXAMPLES
       04580y4051234051 --alias ci-org --set-default --instance-url \
       https://MyDomainName--SandboxName.sandbox.my.salesforce.com
 
+  Log in with a DPoP-bound access token:
+
+    $ sf org login jwt --username jdoe@example.org --jwt-key-file /Users/jdoe/JWT/server.key --client-id \
+      04580y4051234051 --dpop
+
 FLAG DESCRIPTIONS
   -r, --instance-url=<value>  URL of the instance that the org lives on.
 
@@ -237,9 +245,18 @@ FLAG DESCRIPTIONS
     To specify a My Domain URL, use the format "https://<MyDomainName>.my.salesforce.com".
 
     To specify a sandbox, set --instance-url to "https://<MyDomainName>--<SandboxName>.sandbox.my.salesforce.com".
+
+  --[no-]dpop  Bind the org's access token to a DPoP key on this computer.
+
+    DPoP (RFC 9449) is off by default. With --dpop, the org can issue a DPoP-bound token, which can't be used without
+    the private key stored in this computer's OS keychain. A stolen copy of the token is then useless on its own. The
+    org decides whether the token it returns is DPoP-bound or a standard bearer token.
+
+    DPoP-bound sessions don't work yet with commands that use the Streaming API (such as "sf apex tail log" and async
+    "sf apex run test"), with tools that send the access token themselves, or with exporting an SFDX auth URL.
 ```
 
-_See code: [src/commands/org/login/jwt.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/login/jwt.ts)_
+_See code: [src/commands/org/login/jwt.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/login/jwt.ts)_
 
 ## `sf org login sfdx-url`
 
@@ -309,7 +326,7 @@ EXAMPLES
   $ echo url | sf org login sfdx-url --sfdx-url-stdin
 ```
 
-_See code: [src/commands/org/login/sfdx-url.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/login/sfdx-url.ts)_
+_See code: [src/commands/org/login/sfdx-url.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/login/sfdx-url.ts)_
 
 ## `sf org login web`
 
@@ -318,7 +335,7 @@ Log in to a Salesforce org using the web server flow.
 ```
 USAGE
   $ sf org login web [--json] [--flags-dir <value>] [-b chrome|edge|firefox] [-i <value>] [-r <value>] [-d] [-s]
-    [-a <value>] [-c <value> --username <value>] [--scopes <value>]
+    [-a <value>] [-c <value> --username <value>] [--dpop] [--scopes <value>]
 
 FLAGS
   -a, --alias=<value>         Alias for the org.
@@ -331,6 +348,7 @@ FLAGS
   -i, --client-id=<value>     OAuth client ID (also called consumer key) of your custom connected app.
   -r, --instance-url=<value>  URL of the instance that the org lives on.
   -s, --set-default           Set the authenticated org as the default that all org-related commands run against.
+      --[no-]dpop             Bind the org's access token to a DPoP key on this computer.
       --scopes=<value>        Authentication (OAuth) scopes to request. Use the scope's short name; specify multiple
                               scopes using just one flag instance and separated by spaces: --scopes "sfap_api
                               chatbot_api".
@@ -370,6 +388,8 @@ DESCRIPTION
   preview"; see the "Preview an Agent" section in the "Agentforce Developer Guide" for details and examples.
   (https://developer.salesforce.com/docs/einstein/genai/guide/agent-dx-preview.html)
 
+  Use --dpop to bind the org's access token to a DPoP key on this computer. You can't use --dpop with --client-app.
+
 ALIASES
   $ sf force auth web login
   $ sf auth web login
@@ -399,6 +419,10 @@ EXAMPLES
     $ sf org login web --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com --set-default \
       --browser chrome --client-id 04580y4051234051 --scopes "sfap_api chatbot_api"
 
+  Log in to a sandbox with a DPoP-bound access token:
+
+    $ sf org login web --instance-url https://MyDomainName--SandboxName.sandbox.my.salesforce.com --dpop
+
 FLAG DESCRIPTIONS
   -b, --browser=chrome|edge|firefox  Browser in which to open the org.
 
@@ -412,9 +436,18 @@ FLAG DESCRIPTIONS
     To specify a My Domain URL, use the format "https://<MyDomainName>.my.salesforce.com".
 
     To specify a sandbox, set --instance-url to "https://<MyDomainName>--<SandboxName>.sandbox.my.salesforce.com".
+
+  --[no-]dpop  Bind the org's access token to a DPoP key on this computer.
+
+    DPoP (RFC 9449) is off by default. With --dpop, the org can issue a DPoP-bound token, which can't be used without
+    the private key stored in this computer's OS keychain. A stolen copy of the token is then useless on its own. The
+    org decides whether the token it returns is DPoP-bound or a standard bearer token.
+
+    DPoP-bound sessions don't work yet with commands that use the Streaming API (such as "sf apex tail log" and async
+    "sf apex run test"), with tools that send the access token themselves, or with exporting an SFDX auth URL.
 ```
 
-_See code: [src/commands/org/login/web.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/login/web.ts)_
+_See code: [src/commands/org/login/web.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/login/web.ts)_
 
 ## `sf org logout`
 
@@ -480,6 +513,6 @@ FLAG DESCRIPTIONS
     All orgs includes Dev Hubs, sandboxes, DE orgs, and expired, deleted, and unknown-status scratch orgs.
 ```
 
-_See code: [src/commands/org/logout.ts](https://github.com/salesforcecli/plugin-auth/blob/6.0.10/src/commands/org/logout.ts)_
+_See code: [src/commands/org/logout.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.0/src/commands/org/logout.ts)_
 
 <!-- commandsstop -->
