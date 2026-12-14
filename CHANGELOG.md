@@ -1,3 +1,9 @@
+## [6.1.1](https://github.com/salesforcecli/plugin-auth/compare/6.1.0...6.1.1) (2026-12-14)
+
+### Bug Fixes
+
+- restore AuthFields schema name (W-24703115) ([0c3ebb3](https://github.com/salesforcecli/plugin-auth/commit/0c3ebb314ce8d5b45e2726fb39c152d983f11b98))
+
 # [6.1.0](https://github.com/salesforcecli/plugin-auth/compare/6.0.10...6.1.0) (2026-12-11)
 
 ### Bug Fixes
