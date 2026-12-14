@@ -15,15 +15,15 @@
  */
 
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
-import { AuthFields, AuthInfo, AuthRemover, Logger, Messages, SfError } from '@salesforce/core';
+import { type AuthFields as CoreAuthFields, AuthInfo, AuthRemover, Logger, Messages, SfError } from '@salesforce/core';
 import { Interfaces } from '@oclif/core';
-import common, { type RedactedAuthFields } from '../../../common.js';
+import common, { type AuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'jwt.grant');
 const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'messages');
 
-export default class LoginJwt extends SfCommand<RedactedAuthFields> {
+export default class LoginJwt extends SfCommand<AuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -97,11 +97,11 @@ export default class LoginJwt extends SfCommand<RedactedAuthFields> {
   private flags!: Interfaces.InferredFlags<typeof LoginJwt.flags>;
   private logger = Logger.childFromRoot(this.constructor.name);
 
-  public async run(): Promise<RedactedAuthFields> {
+  public async run(): Promise<AuthFields> {
     const { flags } = await this.parse(LoginJwt);
     this.flags = flags;
     // eslint-disable-next-line no-useless-assignment -- assignment isn't actually useless.
-    let result: AuthFields = {};
+    let result: CoreAuthFields = {};
 
     if (await common.shouldExitCommand(flags['no-prompt'])) return {};
 

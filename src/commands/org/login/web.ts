@@ -20,7 +20,7 @@ import open, { apps, AppName } from 'open';
 import { Flags, SfCommand, loglevel } from '@salesforce/sf-plugins-core';
 import { AuthInfo, Logger, Messages, OAuth2Config, SfError, WebOAuthServer } from '@salesforce/core';
 import { Env } from '@salesforce/kit';
-import common, { type RedactedAuthFields } from '../../../common.js';
+import common, { type AuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'web.login');
@@ -40,7 +40,7 @@ export type ExecuteLoginFlowParams = {
   dpop?: boolean;
 } & ({ clientApp: { name: string; username: string } } | { clientApp?: undefined });
 
-export default class LoginWeb extends SfCommand<RedactedAuthFields> {
+export default class LoginWeb extends SfCommand<AuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -122,7 +122,7 @@ export default class LoginWeb extends SfCommand<RedactedAuthFields> {
 
   private logger = Logger.childFromRoot(this.constructor.name);
 
-  public async run(): Promise<RedactedAuthFields> {
+  public async run(): Promise<AuthFields> {
     const { flags, metadata } = await this.parse(LoginWeb);
     // Client app tokens are always bearer tokens. Reject an explicit --dpop, but accept --no-dpop and a defaulted value.
     if (flags['client-app'] && flags.dpop && !metadata.flags.dpop?.setFromDefault) {
