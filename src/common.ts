@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 
-import { AuthFields, Logger, SfdcUrl, SfProject, Messages, SfError, Global, Mode } from '@salesforce/core';
+import {
+  type AuthFields as CoreAuthFields,
+  Logger,
+  SfdcUrl,
+  SfProject,
+  Messages,
+  SfError,
+  Global,
+  Mode,
+} from '@salesforce/core';
 import { getString, isObject } from '@salesforce/ts-types';
 import { prompts, StandardColors } from '@salesforce/sf-plugins-core';
 
@@ -57,10 +66,13 @@ const shouldExitCommand = async (noPrompt?: boolean): Promise<boolean> =>
     ? false
     : !(await prompts.confirm({ message: StandardColors.info(messages.getMessage('warnAuth', ['sf'])), ms: 60_000 }));
 
-/** Fields for authorization, org, and local information, without the DPoP nonce. */
-export type RedactedAuthFields = Omit<AuthFields, 'dpopNonce'>;
+// Core's AuthFields without dpopNonce, which only works for this session and is never output. Keep the name and the
+// JSDoc below identical to core's: the generated command schemas use both, and the CLI's schema compare treats a
+// renamed definition or a changed description as a breaking change.
+/** Fields for authorization, org, and local information. */
+export type AuthFields = Omit<CoreAuthFields, 'dpopNonce'>;
 
-const redactAuthFields = (fields: AuthFields): RedactedAuthFields => {
+const redactAuthFields = (fields: CoreAuthFields): AuthFields => {
   const redactedAccessToken = secretsMessages.getMessage('redacted.accessToken');
   // The DPoP nonce only works with this session, so leave it out of the output entirely.
   const { dpopNonce: _dpopNonce, ...rest } = fields;

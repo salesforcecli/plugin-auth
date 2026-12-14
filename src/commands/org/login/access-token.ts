@@ -18,7 +18,7 @@ import { Flags, loglevel, SfCommand } from '@salesforce/sf-plugins-core';
 import { AuthInfo, Messages, matchesAccessToken, SfError, StateAggregator } from '@salesforce/core';
 import { env } from '@salesforce/kit';
 import { InferredFlags } from '@oclif/core/interfaces';
-import common, { type RedactedAuthFields } from '../../../common.js';
+import common, { type AuthFields } from '../../../common.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-auth', 'accesstoken.store');
@@ -26,7 +26,7 @@ const commonMessages = Messages.loadMessages('@salesforce/plugin-auth', 'message
 
 const ACCESS_TOKEN_FORMAT = '"<org id>!<accesstoken>"';
 
-export default class LoginAccessToken extends SfCommand<RedactedAuthFields> {
+export default class LoginAccessToken extends SfCommand<AuthFields> {
   public static readonly summary = messages.getMessage('summary');
   public static readonly description = messages.getMessage('description');
   public static readonly examples = messages.getMessages('examples');
@@ -75,7 +75,7 @@ export default class LoginAccessToken extends SfCommand<RedactedAuthFields> {
 
   private flags!: InferredFlags<typeof LoginAccessToken.flags>;
 
-  public async run(): Promise<RedactedAuthFields> {
+  public async run(): Promise<AuthFields> {
     const { flags } = await this.parse(LoginAccessToken);
     this.flags = flags;
     const instanceUrl = flags['instance-url'].href;
@@ -90,7 +90,7 @@ export default class LoginAccessToken extends SfCommand<RedactedAuthFields> {
     return AuthInfo.create({ accessTokenOptions: { accessToken, instanceUrl, loginUrl: instanceUrl } });
   }
 
-  private async storeAuthFromAccessToken(authInfo: AuthInfo): Promise<RedactedAuthFields> {
+  private async storeAuthFromAccessToken(authInfo: AuthInfo): Promise<AuthFields> {
     if (await this.overwriteAuthInfo(authInfo.getUsername())) {
       await this.saveAuthInfo(authInfo);
       const successMsg = commonMessages.getMessage('authorizeCommandSuccess', [
