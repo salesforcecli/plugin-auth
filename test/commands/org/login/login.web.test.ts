@@ -325,6 +325,32 @@ describe('org:login:web', () => {
     expect(callArgs.scopes).to.be.undefined;
   });
 
+  it('warns that --client-app and --username are deprecated', async () => {
+    authFields = await testData.getConfig();
+    $$.SANDBOX.stub(SfCommand.prototype, 'secretPrompt').resolves('client-secret');
+    authInfoStub = stubInterface<AuthInfo>($$.SANDBOX, { getFields: () => authFields });
+    stubMethod($$.SANDBOX, LoginWeb.prototype, 'executeLoginFlow').resolves(authInfoStub);
+    // @ts-ignore
+    $$.SANDBOX.stub(AuthInfo, 'create').resolves(authInfoStub);
+    const warn = $$.SANDBOX.stub(SfCommand.prototype, 'warn');
+
+    // @ts-ignore
+    const login = new LoginWeb(['--client-app', 'MyApp', '--username', 'test@example.com'], config);
+    await login.run();
+
+    const warnings = warn.args.flat().filter((arg): arg is string => typeof arg === 'string');
+    for (const flag of ['client-app', 'username']) {
+      expect(warnings).to.include(`The "${flag}" flag has been deprecated and will be removed in an upcoming release.`);
+    }
+  });
+
+  it('does not warn about deprecated flags on a normal login', async () => {
+    const warn = $$.SANDBOX.stub(SfCommand.prototype, 'warn');
+    const login = await createNewLoginCommand([], false, undefined);
+    await login.run();
+    expect(warn.args.flat().some((arg) => typeof arg === 'string' && arg.includes('has been deprecated'))).to.be.false;
+  });
+
   it('should display verification code when CODE_BUILDER_STATE env var is set', async () => {
     const codeBuilderState = 'CODE_BUILDER_STATE';
     const envStub = $$.SANDBOX.stub(Env.prototype, 'getString');

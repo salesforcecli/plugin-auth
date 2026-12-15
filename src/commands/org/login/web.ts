@@ -98,10 +98,12 @@ export default class LoginWeb extends SfCommand<AuthFields> {
       char: 'c',
       summary: messages.getMessage('flags.client-app.summary'),
       dependsOn: ['username'],
+      deprecated: { message: messages.getMessage('flags.deprecated', ['client-app']) },
     }),
     username: Flags.string({
       summary: messages.getMessage('flags.username.summary'),
       dependsOn: ['client-app'],
+      deprecated: { message: messages.getMessage('flags.deprecated', ['username']) },
     }),
     dpop: Flags.boolean({
       summary: commonMessages.getMessage('flags.dpop.summary'),

@@ -220,6 +220,45 @@ describe('common unit tests', () => {
       expect(result.tokenType).to.equal('DPoP');
       expect(result.dpopKeyReference).to.equal('key-ref');
     });
+
+    it('redacts the tokens and removes the client secret of linked client apps', () => {
+      const result = common.redactAuthFields({
+        accessToken: 'token',
+        clientApps: {
+          myApp: {
+            clientId: 'my-client-id',
+            clientSecret: 'app-secret',
+            accessToken: 'app-access-token',
+            refreshToken: 'app-refresh-token',
+            oauthFlow: 'web',
+          },
+        },
+      });
+      const output = JSON.stringify(result);
+      for (const secret of ['app-secret', 'app-access-token', 'app-refresh-token']) {
+        expect(output).to.not.include(secret);
+      }
+      expect(result.clientApps?.myApp).to.deep.equal({
+        clientId: 'my-client-id',
+        oauthFlow: 'web',
+        accessToken: '[REDACTED] Client app tokens are not shown',
+        refreshToken: '[REDACTED] Client app tokens are not shown',
+      });
+    });
+
+    it('drops malformed client app entries instead of throwing', () => {
+      const clientApps = {
+        good: { clientId: 'my-client-id', accessToken: 'a', refreshToken: 'r', oauthFlow: 'web' },
+        bad: null,
+      } as unknown as NonNullable<Parameters<typeof common.redactAuthFields>[0]['clientApps']>;
+      const result = common.redactAuthFields({ accessToken: 'token', clientApps });
+      expect(Object.keys(result.clientApps ?? {})).to.deep.equal(['good']);
+    });
+
+    it('does not add clientApps when there are no linked client apps', () => {
+      const result = common.redactAuthFields({ accessToken: 'token' });
+      expect(result).to.not.have.property('clientApps');
+    });
   });
 
   describe('reportDpopTokenType', () => {
