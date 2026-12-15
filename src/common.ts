@@ -72,6 +72,29 @@ const shouldExitCommand = async (noPrompt?: boolean): Promise<boolean> =>
 /** Fields for authorization, org, and local information. */
 export type AuthFields = Omit<CoreAuthFields, 'dpopNonce'>;
 
+type ClientApps = NonNullable<CoreAuthFields['clientApps']>;
+
+/**
+ * Linked client apps with their tokens redacted and their client secret removed. The real values stay in the auth
+ * file, where core reads them through `Connection.create({ clientApp })`. The shape matches core's type so the
+ * command schemas don't change. Malformed entries are dropped so one bad auth file can't break the command.
+ *
+ * No CLI command uses client app tokens, so by design no command shows them. Core keeps them in the auth file for
+ * programmatic use through `Connection.create({ clientApp })`. Don't add a way to print them (for example, to
+ * `org auth show-access-token`). See W-25065965.
+ */
+const redactClientApps = (clientApps: ClientApps): ClientApps => {
+  const redacted = secretsMessages.getMessage('redacted.clientAppToken');
+  return Object.fromEntries(
+    Object.entries(clientApps)
+      .filter(([, app]) => isObject(app))
+      .map(([name, app]) => [
+        name,
+        { clientId: app.clientId, oauthFlow: app.oauthFlow, accessToken: redacted, refreshToken: redacted },
+      ])
+  );
+};
+
 const redactAuthFields = (fields: CoreAuthFields): AuthFields => {
   const redactedAccessToken = secretsMessages.getMessage('redacted.accessToken');
   // The DPoP nonce only works with this session, so leave it out of the output entirely.
@@ -82,6 +105,7 @@ const redactAuthFields = (fields: CoreAuthFields): AuthFields => {
     refreshToken: undefined,
     clientSecret: undefined,
     password: undefined,
+    ...(fields.clientApps ? { clientApps: redactClientApps(fields.clientApps) } : {}),
   };
 };
 

@@ -5,3 +5,7 @@
 # redacted.sfdxAuthUrl
 
 [REDACTED] Use 'sf org auth show-sfdx-auth-url' to view
+
+# redacted.clientAppToken
+
+[REDACTED] Client app tokens are not shown
