@@ -1,3 +1,9 @@
+## [6.1.2](https://github.com/salesforcecli/plugin-auth/compare/6.1.1...6.1.2) (2026-12-15)
+
+### Bug Fixes
+
+- redact client app fields in output and deprecate --client-app ([#1576](https://github.com/salesforcecli/plugin-auth/issues/1576)) ([94aaf08](https://github.com/salesforcecli/plugin-auth/commit/94aaf08ab14ccca86e4f373e44cf3d88db5b156c))
+
 ## [6.1.1](https://github.com/salesforcecli/plugin-auth/compare/6.1.0...6.1.1) (2026-12-14)
 
 ### Bug Fixes

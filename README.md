@@ -91,7 +91,7 @@ EXAMPLES
     $ sf org list auth
 ```
 
-_See code: [src/commands/org/list/auth.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/list/auth.ts)_
+_See code: [src/commands/org/list/auth.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/list/auth.ts)_
 
 ## `sf org login access-token`
 
@@ -148,7 +148,7 @@ FLAG DESCRIPTIONS
     To specify a sandbox, set --instance-url to "https://<MyDomainName>--<SandboxName>.sandbox.my.salesforce.com".
 ```
 
-_See code: [src/commands/org/login/access-token.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/login/access-token.ts)_
+_See code: [src/commands/org/login/access-token.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/login/access-token.ts)_
 
 ## `sf org login jwt`
 
@@ -256,7 +256,7 @@ FLAG DESCRIPTIONS
     "sf apex run test"), with tools that send the access token themselves, or with exporting an SFDX auth URL.
 ```
 
-_See code: [src/commands/org/login/jwt.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/login/jwt.ts)_
+_See code: [src/commands/org/login/jwt.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/login/jwt.ts)_
 
 ## `sf org login sfdx-url`
 
@@ -326,7 +326,7 @@ EXAMPLES
   $ echo url | sf org login sfdx-url --sfdx-url-stdin
 ```
 
-_See code: [src/commands/org/login/sfdx-url.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/login/sfdx-url.ts)_
+_See code: [src/commands/org/login/sfdx-url.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/login/sfdx-url.ts)_
 
 ## `sf org login web`
 
@@ -380,13 +380,8 @@ DESCRIPTION
   consumer key with the --client-id flag.
 
   You can also use this command to link one or more connected or external client apps in an org to an
-  already-authenticated user. Then Salesforce CLI commands that have API-specific requirements, such as new OAuth scopes
-  or JWT-based access tokens, can use these custom client apps rather than the default one. To create the link, you use
-  the --client-app flag to give the link a name and the --username flag to specify the already-authenticated user. Use
-  the --scopes flag to add OAuth scopes if required. After you create the link, you then use the --client-app value in
-  the other command that has the API-specific requirements. An example of a command that uses this feature is "agent
-  preview"; see the "Preview an Agent" section in the "Agentforce Developer Guide" for details and examples.
-  (https://developer.salesforce.com/docs/einstein/genai/guide/agent-dx-preview.html)
+  already-authenticated user. To create the link, you use the --client-app flag to give the link a name and the
+  --username flag to specify the already-authenticated user. Use the --scopes flag to add OAuth scopes if required.
 
   Use --dpop to bind the org's access token to a DPoP key on this computer. You can't use --dpop with --client-app.
 
@@ -447,7 +442,7 @@ FLAG DESCRIPTIONS
     "sf apex run test"), with tools that send the access token themselves, or with exporting an SFDX auth URL.
 ```
 
-_See code: [src/commands/org/login/web.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/login/web.ts)_
+_See code: [src/commands/org/login/web.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/login/web.ts)_
 
 ## `sf org logout`
 
@@ -513,6 +508,6 @@ FLAG DESCRIPTIONS
     All orgs includes Dev Hubs, sandboxes, DE orgs, and expired, deleted, and unknown-status scratch orgs.
 ```
 
-_See code: [src/commands/org/logout.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.1/src/commands/org/logout.ts)_
+_See code: [src/commands/org/logout.ts](https://github.com/salesforcecli/plugin-auth/blob/6.1.2/src/commands/org/logout.ts)_
 
 <!-- commandsstop -->
