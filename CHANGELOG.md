@@ -1,3 +1,9 @@
+## [6.1.4](https://github.com/salesforcecli/plugin-auth/compare/6.1.3...6.1.4) (2027-01-01)
+
+### Bug Fixes
+
+- **deps:** bump ws from 8.23.2 to 8.23.4 ([6549439](https://github.com/salesforcecli/plugin-auth/commit/6549439d0d092ac324917924a9decf43c514797f))
+
 ## [6.1.3](https://github.com/salesforcecli/plugin-auth/compare/6.1.2...6.1.3) (2027-01-01)
 
 ### Bug Fixes
