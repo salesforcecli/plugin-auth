@@ -1,3 +1,9 @@
+## [6.1.3](https://github.com/salesforcecli/plugin-auth/compare/6.1.2...6.1.3) (2027-01-01)
+
+### Bug Fixes
+
+- **deps:** bump @isaacs/nonrecursive-glob-match from 1.1.0 to 1.1.14 ([6fb2402](https://github.com/salesforcecli/plugin-auth/commit/6fb240227a727ab5a3f3498089a9e8289922f602))
+
 ## [6.1.2](https://github.com/salesforcecli/plugin-auth/compare/6.1.1...6.1.2) (2026-12-15)
 
 ### Bug Fixes
